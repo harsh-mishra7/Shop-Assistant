@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+psycopg[binary,pool]
+pydantic
+google-genai
+pypdf
+argon2-cffi
+cryptography
+httpx
+python-multipart
+pytest
+reportlab
