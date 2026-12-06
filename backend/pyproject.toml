@@ -1,0 +1,19 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = [
+    "E501",  # long lines are allowed only in prompt text and SQL
+    "B008",  # Depends(...) as a default argument is how FastAPI works
+    "B904",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.pyrefly]
+# Use this project's virtual environment, where fastapi, psycopg and google-genai are installed.
+python-interpreter-path = ".venv/bin/python"
+project-includes = ["app", "tests", "evals", "scripts"]

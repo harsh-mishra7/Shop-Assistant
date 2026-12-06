@@ -9,4 +9,7 @@ cryptography
 httpx
 python-multipart
 pytest
+pyrefly
 reportlab
+types-reportlab
+ruff
