@@ -1,5 +1,7 @@
 """Store settings: details, connection, documents, policy values and the identity secret."""
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, Response, UploadFile
 from pydantic import BaseModel, Field, ValidationError
 
@@ -36,9 +38,11 @@ class Details(BaseModel):
 @router.patch("")
 def update_details(body: Details, session: Session = Depends(require_session)):
     tenant = db.get_tenant(session.tenant_id)
-    name, origin, currency = clean_store_details(body.name if body.name is not None else tenant["name"],
-                                                 body.website if body.website is not None else tenant["allowed_origin"],
-                                                 body.currency if body.currency is not None else tenant["currency"])
+    name, origin, currency = clean_store_details(
+        body.name if body.name is not None else tenant["name"],
+        body.website if body.website is not None else tenant["allowed_origin"],
+        body.currency if body.currency is not None else tenant["currency"],
+    )
     db.update_tenant_details(session.tenant_id, name=name, currency=currency, allowed_origin=origin)
     return _store(session.tenant_id)
 
@@ -51,44 +55,80 @@ class Connection(BaseModel):
 @router.put("/connection")
 def update_connection(body: Connection, session: Session = Depends(require_session)):
     base = test_connection(body.apiBaseUrl, body.apiKey)
-    db.update_tenant_connection(session.tenant_id, api_base_url=base, api_key_encrypted=encrypt(body.apiKey.strip()))
+    db.update_tenant_connection(
+        session.tenant_id, api_base_url=base, api_key_encrypted=encrypt(body.apiKey.strip())
+    )
     return _store(session.tenant_id)
 
 
 # ---- documents
 
+
 def _document(row: dict) -> dict:
-    return {"id": row["id"], "fileName": row["file_name"], "sizeBytes": row["size_bytes"],
-            "pageCount": row["page_count"], "uploadedAt": row["uploaded_at"].isoformat()}
+    return {
+        "id": row["id"],
+        "fileName": row["file_name"],
+        "sizeBytes": row["size_bytes"],
+        "pageCount": row["page_count"],
+        "uploadedAt": row["uploaded_at"].isoformat(),
+    }
 
 
 @router.get("/documents")
 def list_documents(session: Session = Depends(require_session)):
-    return {"documents": [_document(d) for d in documents_db.list_documents(session.tenant_id)],
-            "limits": {"maxDocuments": pdf.MAX_DOCUMENTS, "maxBytes": pdf.MAX_BYTES, "maxPages": pdf.MAX_PAGES}}
+    return {
+        "documents": [_document(d) for d in documents_db.list_documents(session.tenant_id)],
+        "limits": {
+            "maxDocuments": pdf.MAX_DOCUMENTS,
+            "maxBytes": pdf.MAX_BYTES,
+            "maxPages": pdf.MAX_PAGES,
+        },
+    }
 
 
 @router.post("/documents", status_code=201)
 def upload_document(file: UploadFile, session: Session = Depends(require_session)):
-    too_many = ApiError(422, "too_many_documents", "A store can hold 10 documents. Delete one first.")
+    too_many = ApiError(
+        422, "too_many_documents", "A store can hold 10 documents. Delete one first."
+    )
     if documents_db.count_documents(session.tenant_id) >= pdf.MAX_DOCUMENTS:
         raise too_many
     content = file.file.read(pdf.MAX_BYTES + 1)
     pages = pdf.extract_pages(content)
-    name = (file.filename or "document.pdf").replace("\\", "/").split("/")[-1][:120] or "document.pdf"
-    document = documents_db.add_document(session.tenant_id, file_name=name, content=content, page_count=len(pages),
-                                         passages=pdf.split_passages(pages), max_documents=pdf.MAX_DOCUMENTS)
+    name = (file.filename or "document.pdf").replace("\\", "/").split("/")[-1][
+        :120
+    ] or "document.pdf"
+    document = documents_db.add_document(
+        session.tenant_id,
+        file_name=name,
+        content=content,
+        page_count=len(pages),
+        passages=pdf.split_passages(pages),
+        max_documents=pdf.MAX_DOCUMENTS,
+    )
     if document is None:
         raise too_many
-    log_activity(session.tenant_id, tool="document_upload", inputs={"fileName": name, "pages": len(pages)}, result="saved")
+    log_activity(
+        session.tenant_id,
+        tool="document_upload",
+        inputs={"fileName": name, "pages": len(pages)},
+        result="saved",
+    )
     return _document(document)
 
 
 @router.delete("/documents/{document_id}", status_code=204)
-def delete_document(document_id: int, response: Response, session: Session = Depends(require_session)):
+def delete_document(
+    document_id: int, response: Response, session: Session = Depends(require_session)
+):
     if not documents_db.delete_document(session.tenant_id, document_id):
         raise ApiError(404, "document_not_found", "That document was not found.")
-    log_activity(session.tenant_id, tool="document_delete", inputs={"documentId": document_id}, result="deleted")
+    log_activity(
+        session.tenant_id,
+        tool="document_delete",
+        inputs={"documentId": document_id},
+        result="deleted",
+    )
     response.status_code = 204
 
 
@@ -98,12 +138,18 @@ def download_document(document_id: int, session: Session = Depends(require_sessi
     if not found:
         raise ApiError(404, "document_not_found", "That document was not found.")
     safe_name = "".join(c if c.isalnum() or c in "._- " else "_" for c in found["file_name"])
-    return Response(bytes(found["content"]), media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{safe_name}"',
-                             "X-Content-Type-Options": "nosniff"})
+    return Response(
+        bytes(found["content"]),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_name}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 # ---- policy values
+
 
 @router.post("/policy/suggest")
 def suggest(session: Session = Depends(require_session)):
@@ -120,8 +166,12 @@ def policy_sources(policy: dict, suggestions: dict | None) -> dict:
         suggestion = ((suggestions or {}).get("fields") or {}).get(key) or {}
         if suggestion.get("status") == "found":
             origin = "document" if suggestion["value"] == get_field(policy, key) else "corrected"
-            sources[key] = {"origin": origin, "documentName": suggestion["documentName"],
-                            "page": suggestion["page"], "quote": suggestion["quote"]}
+            sources[key] = {
+                "origin": origin,
+                "documentName": suggestion["documentName"],
+                "page": suggestion["page"],
+                "quote": suggestion["quote"],
+            }
         else:
             sources[key] = {"origin": "manual"}
     return sources
@@ -134,13 +184,19 @@ def confirm_policy(body: dict, session: Session = Depends(require_session)):
         policy = Policy.model_validate(body).model_dump()
     except ValidationError as error:
         first = error.errors()[0]
-        raise ApiError(422, "invalid_policy", f"Check this value: {first['msg']}",
-                       ".".join(str(part) for part in first["loc"][:2]))
+        raise ApiError(
+            422,
+            "invalid_policy",
+            f"Check this value: {first['msg']}",
+            ".".join(str(part) for part in first["loc"][:2]),
+        )
     tenant = db.get_tenant(session.tenant_id)
-    was_setup = db.confirm_policy(session.tenant_id, policy, policy_sources(policy, tenant["policy_suggestions"]))
+    was_setup = db.confirm_policy(
+        session.tenant_id, policy, policy_sources(policy, tenant["policy_suggestions"])
+    )
     log_activity(session.tenant_id, tool="policy_confirmed", inputs=policy, result="saved")
-    result = {"store": _store(session.tenant_id)}
-    if was_setup:                               # shown this once
+    result: dict[str, Any] = {"store": _store(session.tenant_id)}
+    if was_setup:  # shown this once
         result["identitySecret"] = decrypt(tenant["identity_secret_encrypted"])
     return result
 
