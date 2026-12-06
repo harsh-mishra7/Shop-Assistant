@@ -78,18 +78,39 @@ EXPLANATIONS = {
     "refunds_not_offered": "This store does not offer refunds through chat. Offer a handoff.",
     "already_refunded": "This order has already been refunded. It cannot be refunded again.",
     "order_cancelled": "This order was cancelled, so there is nothing to refund.",
-    "not_shipped_cancel_instead": "This order has not shipped yet. It cannot be refunded, but it can be cancelled instead. Offer to cancel it.",
-    "not_delivered_yet": "This order has shipped but is not delivered. It cannot be refunded before delivery. Give the shipping date and ask the customer to wait a little longer.",
-    "undelivered_handoff": "This order shipped a long time ago and has not arrived. Only a person can check with the courier. Apologise and hand off to a human.",
+    "not_shipped_cancel_instead": (
+        "This order has not shipped yet. It cannot be refunded, but it can be cancelled "
+        "instead. Offer to cancel it."
+    ),
+    "not_delivered_yet": (
+        "This order has shipped but is not delivered. It cannot be refunded before "
+        "delivery. Give the shipping date and ask the customer to wait a little longer."
+    ),
+    "undelivered_handoff": (
+        "This order shipped a long time ago and has not arrived. Only a person can check "
+        "with the courier. Apologise and hand off to a human."
+    ),
     "not_refundable": "This order is not in a state that can be refunded.",
-    "outside_refund_window": "The refund window has passed for this order. Explain the window and offer a handoff. No exception is possible.",
+    "outside_refund_window": (
+        "The refund window has passed for this order. Explain the window and offer a "
+        "handoff. No exception is possible."
+    ),
     "reason_not_accepted": "That reason is not one this store accepts for refunds.",
     "nothing_to_refund": "There is no remaining amount to refund on this order.",
-    "cash_order_handoff": "This order was paid in cash on delivery, so a refund must be arranged by a person. Offer a handoff.",
-    "above_approval_threshold": "The amount is above what can be refunded without review, so the store's team must approve it.",
+    "cash_order_handoff": (
+        "This order was paid in cash on delivery, so a refund must be arranged by a "
+        "person. Offer a handoff."
+    ),
+    "above_approval_threshold": (
+        "The amount is above what can be refunded without review, so the store's team "
+        "must approve it."
+    ),
     "cancellations_not_offered": "This store does not offer cancellations through chat. Offer a handoff.",
     "already_cancelled": "This order is already cancelled.",
-    "too_late_to_cancel": "This order has already shipped or been delivered, so it is too late to cancel. A refund can be requested after delivery.",
+    "too_late_to_cancel": (
+        "This order has already shipped or been delivered, so it is too late to cancel. A "
+        "refund can be requested after delivery."
+    ),
     "address_changes_not_offered": "This store does not offer address changes through chat. Offer a handoff.",
     "too_late_to_change_address": "The address can only be changed before the order ships.",
 }

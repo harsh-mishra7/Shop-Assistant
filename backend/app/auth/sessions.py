@@ -31,8 +31,15 @@ def _hash(value: str) -> str:
 def start_session(response: Response, tenant_id: int, operator_id: int, conn=None) -> str:
     value = secrets.token_urlsafe(32)
     db.create_session(_hash(value), tenant_id, operator_id, SESSION_DAYS, conn)
-    response.set_cookie(COOKIE, value, max_age=SESSION_DAYS * 86400, httponly=True,
-                        secure=settings().cookie_secure, samesite="lax", path="/")
+    response.set_cookie(
+        COOKIE,
+        value,
+        max_age=SESSION_DAYS * 86400,
+        httponly=True,
+        secure=settings().cookie_secure,
+        samesite="lax",
+        path="/",
+    )
     return _hash(value)
 
 
@@ -49,5 +56,10 @@ def require_session(request: Request) -> Session:
     found = db.get_session(_hash(value)) if value else None
     if not found:
         raise ApiError(401, "not_logged_in", "Please log in.")
-    return Session(found["id"], found["tenant_id"], found["operator_id"], found["operator_name"],
-                   found["operator_email"])
+    return Session(
+        found["id"],
+        found["tenant_id"],
+        found["operator_id"],
+        found["operator_name"],
+        found["operator_email"],
+    )

@@ -6,12 +6,17 @@ from typing import Protocol
 
 
 class StoreError(Exception):
-    """The store refused or could not be reached. `code` is safe to show to the model and the log."""
+    """The store refused or could not be reached.
 
-    def __init__(self, code: str, message: str):
+    `code` is safe to show to the model and to write in the log.
+    `http_status` is the store's HTTP status when it answered, or None when it did not.
+    """
+
+    def __init__(self, code: str, message: str, http_status: int | None = None):
         super().__init__(message)
         self.code = code
         self.message = message
+        self.http_status = http_status
 
 
 @dataclass(frozen=True)
@@ -38,7 +43,7 @@ class Refund:
 class Order:
     id: str
     customer_id: str
-    status: str                      # pending | shipped | delivered | cancelled | refunded
+    status: str  # pending | shipped | delivered | cancelled | refunded
     payment_method: str
     total: int
     refunded_amount: int

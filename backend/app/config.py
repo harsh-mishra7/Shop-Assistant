@@ -46,7 +46,9 @@ def settings() -> Settings:
     except Exception:
         secret_key = b""
     if len(secret_key) != 32:
-        raise RuntimeError("SECRET_KEY must be 32 random bytes in base64. See backend/.env.example.")
+        raise RuntimeError(
+            "SECRET_KEY must be 32 random bytes in base64. See backend/.env.example."
+        )
     return Settings(
         database_url=os.environ.get("DATABASE_URL", "postgresql:///agentx"),
         gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),

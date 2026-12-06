@@ -14,8 +14,13 @@ ACTION_STATUSES = ["pending"]
 
 # The values an operator fills in, by dotted path. Everything else in the policy has a fixed default.
 FIELD_KEYS = [
-    "refund.enabled", "refund.windowDays", "refund.approvalAbove", "refund.reasons",
-    "cancel.enabled", "addressChange.enabled", "undelivered.handoffAfterDaysShipped",
+    "refund.enabled",
+    "refund.windowDays",
+    "refund.approvalAbove",
+    "refund.reasons",
+    "cancel.enabled",
+    "addressChange.enabled",
+    "undelivered.handoffAfterDaysShipped",
 ]
 
 
@@ -70,10 +75,17 @@ def valid_field_value(key: str, value) -> bool:
     if key.endswith(".enabled"):
         return isinstance(value, bool)
     if key == "refund.reasons":
-        return (isinstance(value, list) and len(value) > 0 and len(set(value)) == len(value)
-                and all(isinstance(r, str) and r in REFUND_REASONS for r in value))
+        return (
+            isinstance(value, list)
+            and len(value) > 0
+            and len(set(value)) == len(value)
+            and all(isinstance(r, str) and r in REFUND_REASONS for r in value)
+        )
     if isinstance(value, bool) or not isinstance(value, int):
         return False
-    low, high = {"refund.windowDays": (1, 365), "refund.approvalAbove": (0, 100_000_000),
-                 "undelivered.handoffAfterDaysShipped": (1, 90)}[key]
+    low, high = {
+        "refund.windowDays": (1, 365),
+        "refund.approvalAbove": (0, 100_000_000),
+        "undelivered.handoffAfterDaysShipped": (1, 90),
+    }[key]
     return low <= value <= high

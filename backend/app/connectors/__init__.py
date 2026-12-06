@@ -22,4 +22,6 @@ def build_connector(connector_type: str, base_url: str, api_key: str) -> StoreCo
 
 
 def connector_for(tenant: dict) -> StoreConnector:
-    return build_connector(tenant["connector_type"], tenant["api_base_url"], decrypt(tenant["api_key_encrypted"]))
+    return build_connector(
+        tenant["connector_type"], tenant["api_base_url"], decrypt(tenant["api_key_encrypted"])
+    )

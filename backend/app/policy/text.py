@@ -30,13 +30,19 @@ def policy_sentences(policy: Policy, currency: str) -> str:
         "apologise and hand off to a person.",
     ]
     if policy.cancel.enabled:
-        lines.append("- Cancellations: allowed only while the order is pending (not yet shipped). A shipped or "
-                     "delivered order cannot be cancelled; a refund can be requested after delivery.")
+        lines.append(
+            "- Cancellations: allowed only while the order is pending (not yet shipped). A shipped or "
+            "delivered order cannot be cancelled; a refund can be requested after delivery."
+        )
     else:
         lines.append("- Cancellations: not offered through this chat. Offer a handoff to a person.")
     if policy.addressChange.enabled:
-        lines.append("- Address changes: allowed only while the order is pending (not yet shipped). Collect the "
-                     "full new address first: recipient name, phone, street address, city, state and postal code.")
+        lines.append(
+            "- Address changes: allowed only while the order is pending (not yet shipped). Collect the "
+            "full new address first: recipient name, phone, street address, city, state and postal code."
+        )
     else:
-        lines.append("- Address changes: not offered through this chat. Offer a handoff to a person.")
+        lines.append(
+            "- Address changes: not offered through this chat. Offer a handoff to a person."
+        )
     return "\n".join(lines)
