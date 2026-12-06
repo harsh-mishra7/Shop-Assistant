@@ -59,14 +59,18 @@ For questions that are not about a specific order (shipping times, sizes, care, 
 
 
 def store_section(tenant: dict, policy: Policy) -> str:
-    return (f"# The store\n\nYou are the assistant for {tenant['name']}. Amounts are in {tenant['currency']}.\n\n"
-            f"## {tenant['name']}'s policy\n\n{policy_sentences(policy, tenant['currency'])}\n")
+    return (
+        f"# The store\n\nYou are the assistant for {tenant['name']}. Amounts are in {tenant['currency']}.\n\n"
+        f"## {tenant['name']}'s policy\n\n{policy_sentences(policy, tenant['currency'])}\n"
+    )
 
 
 def conversation_facts(conversation: dict, now: datetime) -> str:
     if conversation["verified_by"] == "token":
-        who = (f"The customer is signed in to the store and verified as {conversation['customer_name'] or 'a customer'}. "
-               "Ask nothing about identity.")
+        who = (
+            f"The customer is signed in to the store and verified as {conversation['customer_name'] or 'a customer'}. "
+            "Ask nothing about identity."
+        )
     elif conversation["verified_by"] == "email_order":
         who = f"The customer was verified by email and order number as {conversation['customer_name'] or 'a customer'}."
     elif conversation["failed_verifications"] >= 5:

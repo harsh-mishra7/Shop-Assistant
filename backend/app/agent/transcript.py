@@ -20,9 +20,12 @@ def model_text(text: str) -> dict:
     return {"role": "model", "parts": [{"text": text}]}
 
 
-def record_event(tenant_id: int, conversation_id: UUID, note: str, agent_text: str,
-                 action_id: UUID | None = None) -> None:
+def record_event(
+    tenant_id: int, conversation_id: UUID, note: str, agent_text: str, action_id: UUID | None = None
+) -> None:
     """Something happened outside the model. Tell the customer with fixed text and tell the model with a note."""
-    db.append_transcript(tenant_id, conversation_id, {"role": "user", "parts": [{"text": f"{NOTE_MARK} {note}"}]})
+    db.append_transcript(
+        tenant_id, conversation_id, {"role": "user", "parts": [{"text": f"{NOTE_MARK} {note}"}]}
+    )
     db.append_transcript(tenant_id, conversation_id, model_text(agent_text))
     db.add_message(tenant_id, conversation_id, "agent", agent_text, action_id)
