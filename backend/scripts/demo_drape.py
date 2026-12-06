@@ -19,8 +19,12 @@ DRAPE = "http://localhost:3000"
 DRAPE_DIR = Path(__file__).resolve().parents[3] / "drape-store"
 EMAIL, PASSWORD = "demo@drape.test", "drape-demo-123"
 POLICY = {
-    "refund": {"enabled": True, "windowDays": 7, "approvalAbove": 5000,
-               "reasons": ["damaged", "wrong_item", "size_issue", "other"]},
+    "refund": {
+        "enabled": True,
+        "windowDays": 7,
+        "approvalAbove": 5000,
+        "reasons": ["damaged", "wrong_item", "size_issue", "other"],
+    },
     "cancel": {"enabled": True, "allowedStatuses": ["pending"]},
     "addressChange": {"enabled": True, "allowedStatuses": ["pending"]},
     "undelivered": {"handoffAfterDaysShipped": 7},
@@ -28,7 +32,11 @@ POLICY = {
 
 
 def read_env(path: Path) -> dict[str, str]:
-    pairs = (line.split("=", 1) for line in path.read_text().splitlines() if "=" in line and not line.startswith("#"))
+    pairs = (
+        line.split("=", 1)
+        for line in path.read_text().splitlines()
+        if "=" in line and not line.startswith("#")
+    )
     return {key.strip(): value.strip() for key, value in pairs}
 
 
@@ -48,30 +56,55 @@ def write_env(path: Path, changes: dict[str, str]) -> None:
 
 def main() -> None:
     client = httpx.Client(base_url=FRONTEND, timeout=120)
-    secret = None
-    if client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD}).status_code != 200:
+    secret: str | None = None
+    if (
+        client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD}).status_code
+        != 200
+    ):
         key = read_env(DRAPE_DIR / ".env")["SUPPORT_API_KEY"]
-        registered = client.post("/api/auth/register", json={
-            "name": "Drape demo operator", "email": EMAIL, "password": PASSWORD, "storeName": "Drape",
-            "website": DRAPE, "currency": "INR", "apiBaseUrl": f"{DRAPE}/api/support/v1", "apiKey": key})
+        registered = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Drape demo operator",
+                "email": EMAIL,
+                "password": PASSWORD,
+                "storeName": "Drape",
+                "website": DRAPE,
+                "currency": "INR",
+                "apiBaseUrl": f"{DRAPE}/api/support/v1",
+                "apiKey": key,
+            },
+        )
         registered.raise_for_status()
         for path in build():
-            client.post("/api/store/documents", files={"file": (path.name, path.read_bytes(), "application/pdf")}).raise_for_status()
+            client.post(
+                "/api/store/documents",
+                files={"file": (path.name, path.read_bytes(), "application/pdf")},
+            ).raise_for_status()
         confirmed = client.put("/api/store/policy", json=POLICY)
         confirmed.raise_for_status()
         secret = confirmed.json()["identitySecret"]
         print("registered Drape")
     elif "--install" in sys.argv:
-        secret = client.post("/api/store/identity-secret").json()["identitySecret"]   # the old one cannot be read back
+        secret = client.post("/api/store/identity-secret").json()[
+            "identitySecret"
+        ]  # the old one cannot be read back
     store = client.get("/api/store").json()
-    print(f"store id:      {store['publicId']}\ndashboard:     {FRONTEND}/login   {EMAIL} / {PASSWORD}")
-    if "--install" in sys.argv:
-        write_env(DRAPE_DIR / ".env", {
-            "NEXT_PUBLIC_SUPPORT_WIDGET_SRC": f"{FRONTEND}/widget.js",
-            "NEXT_PUBLIC_SUPPORT_TENANT_ID": store["publicId"],
-            "SUPPORT_IDENTITY_SECRET": secret,
-        })
-        print(f"wrote the widget values into {DRAPE_DIR / '.env'} (old file kept as .env.before-agentx). Restart Drape.")
+    print(
+        f"store id:      {store['publicId']}\ndashboard:     {FRONTEND}/login   {EMAIL} / {PASSWORD}"
+    )
+    if "--install" in sys.argv and secret:
+        write_env(
+            DRAPE_DIR / ".env",
+            {
+                "NEXT_PUBLIC_SUPPORT_WIDGET_SRC": f"{FRONTEND}/widget.js",
+                "NEXT_PUBLIC_SUPPORT_TENANT_ID": store["publicId"],
+                "SUPPORT_IDENTITY_SECRET": secret,
+            },
+        )
+        print(
+            f"wrote the widget values into {DRAPE_DIR / '.env'} (old file kept as .env.before-agentx). Restart Drape."
+        )
     elif secret:
         print(f"identity secret (shown once): {secret}")
 

@@ -15,24 +15,45 @@ from fastapi.testclient import TestClient
 
 from app import connectors
 from app.agent import loop, model
-from app.agent.model import ModelUnavailable
 from app.config import settings
 from app.connectors.base import Address, Order, StoreError, VerifiedCustomer
 from app.db.setup import apply_schema
 
-NOW = lambda: datetime.now(timezone.utc)
+
+def NOW():
+    return datetime.now(timezone.utc)
+
+
 ADDRESS = Address("Aarav Sharma", "9876543210", "12 MG Road", "Pune", "Maharashtra", "411001")
 
 
-def order(id, customer, status, total, *, delivered_days=None, shipped_days=None, payment="upi", refunded=0):
+def order(
+    id,
+    customer,
+    status,
+    total,
+    *,
+    delivered_days=None,
+    shipped_days=None,
+    payment="upi",
+    refunded=0,
+):
     now = NOW()
     return Order(
-        id=id, customer_id=customer, status=status, payment_method=payment, total=total, refunded_amount=refunded,
+        id=id,
+        customer_id=customer,
+        status=status,
+        payment_method=payment,
+        total=total,
+        refunded_amount=refunded,
         refundable_amount=(total - refunded) if status in ("shipped", "delivered") else 0,
         placed_at=now - timedelta(days=20),
         shipped_at=now - timedelta(days=shipped_days) if shipped_days is not None else None,
         delivered_at=now - timedelta(days=delivered_days) if delivered_days is not None else None,
-        cancelled_at=None, address=ADDRESS, items=["1 x Slim Tapered Jeans"])
+        cancelled_at=None,
+        address=ADDRESS,
+        items=["1 x Slim Tapered Jeans"],
+    )
 
 
 class FakeStore:
@@ -43,14 +64,17 @@ class FakeStore:
         self.down = False
         self.refund_calls: list[tuple] = []
         self.emails = {"aarav@example.com": "1", "bela@example.com": "2"}
-        self.orders = {o.id: o for o in [
-            order("DR-10001", "1", "delivered", 2499, delivered_days=3, shipped_days=6),
-            order("DR-10002", "1", "delivered", 1799, delivered_days=12, shipped_days=15),
-            order("DR-10003", "1", "delivered", 7999, delivered_days=2, shipped_days=5),
-            order("DR-10004", "1", "pending", 1897),
-            order("DR-10005", "1", "shipped", 2299, shipped_days=2),
-            order("DR-10150", "2", "delivered", 999, delivered_days=1, shipped_days=3),
-        ]}
+        self.orders = {
+            o.id: o
+            for o in [
+                order("DR-10001", "1", "delivered", 2499, delivered_days=3, shipped_days=6),
+                order("DR-10002", "1", "delivered", 1799, delivered_days=12, shipped_days=15),
+                order("DR-10003", "1", "delivered", 7999, delivered_days=2, shipped_days=5),
+                order("DR-10004", "1", "pending", 1897),
+                order("DR-10005", "1", "shipped", 2299, shipped_days=2),
+                order("DR-10150", "2", "delivered", 999, delivered_days=1, shipped_days=3),
+            ]
+        }
 
     def _check(self):
         if self.down:
@@ -64,7 +88,9 @@ class FakeStore:
         self._check()
         found = self.orders.get(order_id)
         if found and self.emails.get(email) == found.customer_id:
-            return VerifiedCustomer(found.customer_id, "Aarav Sharma" if found.customer_id == "1" else "Bela")
+            return VerifiedCustomer(
+                found.customer_id, "Aarav Sharma" if found.customer_id == "1" else "Bela"
+            )
         return None
 
     def list_orders(self, customer_id):
@@ -85,7 +111,12 @@ class FakeStore:
         if amount > found.refundable_amount:
             raise StoreError("amount_exceeds_refundable", "Too much.")
         self.refund_calls.append((order_id, amount, reason, key))
-        return self._replace(order_id, status="refunded", refunded_amount=found.refunded_amount + amount, refundable_amount=0)
+        return self._replace(
+            order_id,
+            status="refunded",
+            refunded_amount=found.refunded_amount + amount,
+            refundable_amount=0,
+        )
 
     def cancel_order(self, order_id):
         self._check()
@@ -111,7 +142,9 @@ class ScriptedModel:
         self.script.extend(replies)
 
     def generate(self, *, system, tools, contents, json_schema=None):
-        self.calls.append({"system": system, "contents": [dict(c) for c in contents], "json_schema": json_schema})
+        self.calls.append(
+            {"system": system, "contents": [dict(c) for c in contents], "json_schema": json_schema}
+        )
         if not self.script:
             raise AssertionError("the model was called more often than scripted")
         reply = self.script.pop(0)
@@ -119,7 +152,10 @@ class ScriptedModel:
             raise reply
         if isinstance(reply, str):
             return {"role": "model", "parts": [{"text": reply}]}
-        return {"role": "model", "parts": [{"function_call": {"name": name, "args": args}} for name, args in reply]}
+        return {
+            "role": "model",
+            "parts": [{"function_call": {"name": name, "args": args}} for name, args in reply],
+        }
 
     def tool_results(self) -> list[str]:
         """Every tool result the model has been shown so far, in order."""
@@ -132,8 +168,12 @@ class ScriptedModel:
 
 
 POLICY = {
-    "refund": {"enabled": True, "windowDays": 7, "approvalAbove": 5000,
-               "reasons": ["damaged", "wrong_item", "size_issue", "other"]},
+    "refund": {
+        "enabled": True,
+        "windowDays": 7,
+        "approvalAbove": 5000,
+        "reasons": ["damaged", "wrong_item", "size_issue", "other"],
+    },
     "cancel": {"enabled": True, "allowedStatuses": ["pending"]},
     "addressChange": {"enabled": True, "allowedStatuses": ["pending"]},
     "undelivered": {"handoffAfterDaysShipped": 7},
@@ -160,7 +200,9 @@ def stores():
                 def __getattr__(self, _):
                     def fail(*a, **k):
                         raise raise_key
+
                     return fail
+
             return Rejecting()
         return store
 
@@ -178,20 +220,40 @@ def fake_model(monkeypatch):
     model.set_model(None)
 
 
-
-
-def register(client: TestClient, *, site="https://drape.example", api="http://store-a.test/api", policy=POLICY,
-             activate=True) -> dict:
+def register(
+    client: TestClient,
+    *,
+    site="https://drape.example",
+    api="http://store-a.test/api",
+    policy=POLICY,
+    activate=True,
+) -> dict:
     """Registers a store through the API, as an operator would. Returns what a test needs."""
     import uuid
+
     n = uuid.uuid4().hex[:8]
     email = f"owner{n}@example.com"
-    response = client.post("/api/auth/register", json={
-        "name": "Owner", "email": email, "password": "password123", "storeName": f"Store {n}",
-        "website": site, "currency": "INR", "apiBaseUrl": api, "apiKey": "store-key"})
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Owner",
+            "email": email,
+            "password": "password123",
+            "storeName": f"Store {n}",
+            "website": site,
+            "currency": "INR",
+            "apiBaseUrl": api,
+            "apiKey": "store-key",
+        },
+    )
     assert response.status_code == 201, response.text
-    info = {"email": email, "publicId": response.json()["store"]["publicId"], "site": site, "api": api,
-            "cookies": dict(client.cookies)}
+    info = {
+        "email": email,
+        "publicId": response.json()["store"]["publicId"],
+        "site": site,
+        "api": api,
+        "cookies": dict(client.cookies),
+    }
     if activate:
         confirmed = client.put("/api/store/policy", json=policy)
         assert confirmed.status_code == 200, confirmed.text
@@ -202,7 +264,12 @@ def register(client: TestClient, *, site="https://drape.example", api="http://st
 
 def login(client: TestClient, store: dict) -> None:
     client.cookies.clear()
-    assert client.post("/api/auth/login", json={"email": store["email"], "password": "password123"}).status_code == 200
+    assert (
+        client.post(
+            "/api/auth/login", json={"email": store["email"], "password": "password123"}
+        ).status_code
+        == 200
+    )
 
 
 class Chat:
@@ -220,14 +287,18 @@ class Chat:
         self.headers = {"X-Conversation-Secret": self.secret}
 
     def send(self, text: str):
-        response = self.client.post(f"/api/chat/conversations/{self.id}/messages", json={"text": text}, headers=self.headers)
+        response = self.client.post(
+            f"/api/chat/conversations/{self.id}/messages", json={"text": text}, headers=self.headers
+        )
         assert response.status_code == 200, response.text
         self.state = response.json()
         return self.state
 
     def press(self, which: str = "confirm", action_id: str | None = None):
-        action_id = action_id or self.card()["id"]
-        response = self.client.post(f"/api/chat/conversations/{self.id}/actions/{action_id}/{which}", headers=self.headers)
+        action_id = action_id or self.open_card()["id"]
+        response = self.client.post(
+            f"/api/chat/conversations/{self.id}/actions/{action_id}/{which}", headers=self.headers
+        )
         assert response.status_code == 200, response.text
         self.state = response.json()
         return self.state
@@ -235,6 +306,11 @@ class Chat:
     def card(self) -> dict | None:
         cards = [m["action"] for m in self.state["messages"] if m.get("action")]
         return cards[-1] if cards else None
+
+    def open_card(self) -> dict:
+        card = self.card()
+        assert card is not None, "no confirmation card in this chat"
+        return card
 
     def last(self) -> str:
         return self.state["messages"][-1]["text"]
@@ -246,6 +322,7 @@ from app.identity.signing import identity_token  # noqa: E402,F401
 @pytest.fixture
 def client(stores):
     from app.main import app
+
     with TestClient(app) as test_client:
         yield test_client
 
