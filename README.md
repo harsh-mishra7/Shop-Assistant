@@ -43,3 +43,21 @@ python -m evals.extraction        # policy values read from test documents
 ```
 
 `evals.run` resets Drape's database before every scenario (`npm run db:reset`, which drops and reseeds Drape's tables).
+
+## Reading the backend
+
+Every file starts with a short description of what it is for. A good order to read them in:
+
+| Step | File | What you learn |
+|---|---|---|
+| 1 | `backend/db/schema.sql` | The tables, and that each one carries a tenant id |
+| 2 | `backend/app/policy/engine.py` | The rules: plain functions that answer allow, deny or needs approval |
+| 3 | `backend/app/agent/loop.py` | The agent loop: call the model, run its tools, repeat |
+| 4 | `backend/app/agent/tools.py` | The nine tools, and `run_tool()` at the bottom |
+| 5 | `backend/app/actions/executor.py` | How a proposal is confirmed and carried out |
+| 6 | `backend/app/api/chat.py` | What happens when the widget sends a message or a button press |
+| 7 | `backend/app/agent/prompt.py` | What the model is told |
+
+The rest supports these: `connectors/` talks to the store, `documents/` handles PDFs, `api/` holds the other routes, `db/` holds every SQL query.
+
+Code style is kept by `ruff` (`ruff format app tests evals scripts`, `ruff check app tests evals scripts`).
