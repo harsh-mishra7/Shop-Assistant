@@ -39,7 +39,7 @@ In words: the customer types in a widget on the store's page. The message goes t
 |---|---|---|
 | Frontend | Next.js (TypeScript): the chat page, the widget loader, and the register, log in and dashboard pages. It holds no business logic and no secrets | It only displays. Every decision is made in the backend |
 | Backend | Python with FastAPI: the chat API, the dashboard API, the agent loop, the tools, the policy engine, the executor and document handling | The agent, the policy rules and their tests are written in Python. FastAPI comes with Pydantic, which checks tool inputs and the model's JSON output against strict shapes |
-| Database | PostgreSQL, reached with `psycopg` and plain SQL (no ORM) | Same as the store. Transactions and row locks are needed for actions. The queries are few and live in one module, so they stay readable as SQL |
+| Database | PostgreSQL with the `pgvector` extension, reached with `psycopg` and plain SQL (no ORM) | Same as the store. Transactions and row locks are needed for actions. The queries are few and live in one module, so they stay readable as SQL |
 | Model | Gemini 3.8 Flash (`gemini-3.8-flash`) on the Gemini API free tier, through Google's `google-genai` Python SDK | The project must cost nothing to run. This is the newest stable Gemini model with a free tier, and it supports function calling. The model name is one config value. See section 17 for what this choice costs us |
 | Agent loop | Our own loop on the Gemini API | We need full control of step limits, write ordering and the audit trail. See section 17 for the alternative |
 | Tests | pytest for unit tests, our own runner (also Python) for conversation tests | Policy rules are plain functions and deserve plain tests |
@@ -292,15 +292,18 @@ There are no roles, no invitations and no password reset by email.
 
 1. **Upload.** The file must be a PDF of at most 5 MB and 50 pages, and a store may hold 10. We check the file's real type from its first bytes, not from its name.
 2. **Extract.** Our server reads the text out of each page with a PDF library (`pypdf`). No model is involved. If almost no text comes out, the file is a scan and is rejected.
-3. **Split.** Each page's text is cut into passages of about 300 words. Every passage keeps its document and page number.
-4. **Index.** Passages are saved in Postgres with a full-text search index.
-5. **Search.** `search_documents` runs a Postgres full-text query limited to that tenant's passages and returns the 5 best. The model writes the query in English, whatever language the customer used.
+3. **Split.** Each page's text is cut into passages of about 300 words. Every passage keeps its document and page number. A passage never crosses a page. Every passage after the first on its page also starts with the last 50 words of the one before it, so a sentence cut at a boundary is whole in one of the two.
+4. **Embed.** One call to an embedding model (`gemini-embedding-001`, 768 numbers per passage) turns the passages into vectors. If the call fails, the upload still succeeds and the passages are saved without vectors; `python -m scripts.embed_passages` fills them in later.
+5. **Index.** Passages are saved in Postgres with a full-text search index and, in a `pgvector` column, their vector.
+6. **Search.** `search_documents` runs two searches limited to that tenant's passages. One is a Postgres full-text query, which is exact on sizes, codes, numbers and names. The other embeds the query and takes the passages whose vectors are nearest, which finds "money back" when the document says "refund". Passages below a fixed similarity are dropped from the second list, so a question the documents do not cover can still find nothing. The two lists are merged by reciprocal rank fusion (a passage scores 1 / (60 + its rank) in each list, and the scores are added) and the 5 best are returned. The model writes the query in English, whatever language the customer used. If the embedding call fails, the full-text result is used alone.
 
 The original PDF is kept in the database too, so the operator can download it again. Deleting a document removes its passages in the same transaction.
 
 *Why search and not put every document into the prompt:* ten documents can be tens of thousands of words. Sending them with every message would use up the free tier's per-minute token limit and slow every reply, for questions most chats never ask.
 
-*Why Postgres full-text search and not embeddings:* it needs no extra service, no extra model calls and no cost. Its weakness is that it matches words, not meaning, so a question worded very differently from the document can miss. The model can search again with other words, within the step limit.
+*Why both searches and not one:* full-text search matches words, not meaning, so a question worded differently from the document misses ("COD" when the document says "cash on delivery"). Search by meaning finds those, but is weak on exact terms and always has a nearest passage, even for a question nothing answers. Each covers the other's weakness. The cost is one embedding call per upload and one per search.
+
+*Why the vectors are compared without an index:* a store holds a few hundred passages at most, so comparing the query with every one of them is fast and exact. An approximate vector index would search across all stores first and apply the tenant filter afterwards.
 
 **Policy values from documents.** This is the one place where a model reads a store's documents to produce values, so it is built to be checked.
 
@@ -421,7 +424,7 @@ Running τ-bench itself (a public benchmark, in Python, with its own stores and 
 3. **Reply all at once, or word by word.** The full reply is shown when it is ready, with a typing indicator. Streaming word by word feels faster but adds work in the widget.
 4. **Typed yes.** Allowed in this design, guarded by the "proposal is older than the customer's latest message" rule. Button-only is stricter and simpler: remove the `confirm_action` tool.
 5. **How stores connect.** Every store offers the same small support API (the six calls in section 11) and gives us its address and key when it registers. The alternative is one adapter per shop platform, such as Shopify or WooCommerce. That asks nothing of the store, but each platform is a separate adapter to write and maintain.
-6. **How documents are searched.** Postgres full-text search over passages of the uploaded PDFs. One alternative is embeddings with vector search, which matches meaning and not only words, but needs an embedding model call for every passage and every question. The other is to send whole documents in the prompt, which is simplest but spends the free tier's token limit on every message.
+6. **How documents are searched.** Hybrid search over passages of the uploaded PDFs: Postgres full-text search and vector search over embeddings, merged by rank. Full-text search alone needs no model call but misses questions worded differently from the document. Vector search alone matches meaning but is weak on exact terms. The other alternative is to send whole documents in the prompt, which is simplest but spends the free tier's token limit on every message.
 7. **One app, or a frontend and a backend.** A Next.js frontend and a Python FastAPI backend. The alternative is a single Next.js app that also serves the API, which is one thing to run and host. I chose two because the agent code is written in Python. The cost is a second service to run and host, and message shapes that are no longer shared between the two halves: the frontend's types are generated from the backend's OpenAPI schema.
 8. **Operator replies.** An operator can reply in a handed-off chat. The customer sees new messages by the widget checking every few seconds. The alternative is a live connection, which is more work for a small gain in speed.
 

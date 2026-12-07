@@ -63,10 +63,11 @@ The store's API must offer six calls: verify a customer, list orders, get an ord
 ### Documents
 
 1. **Extract.** Our server reads the text out of each PDF page. No model is involved.
-2. **Split.** The text is cut into passages of about 300 words. Each passage keeps its document name and page number.
-3. **Index.** The passages are saved in Postgres with a full-text search index.
+2. **Split.** The text is cut into passages of about 300 words. Each passage keeps its document name and page number, and starts with the last 50 words of the passage before it.
+3. **Embed.** An embedding model turns each passage into a vector that stands for its meaning.
+4. **Index.** The passages are saved in Postgres with a full-text search index and their vector.
 
-At chat time the agent searches these passages with one tool, `search_documents`, which returns the five best passages for that store.
+At chat time the agent searches these passages with one tool, `search_documents`. It searches by words and by meaning, merges the two results, and returns the five best passages for that store.
 
 ### Policy values
 
