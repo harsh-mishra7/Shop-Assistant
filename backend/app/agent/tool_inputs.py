@@ -51,7 +51,11 @@ class ConfirmInput(ToolInput):
 
 
 class SearchInput(ToolInput):
-    query: str = Field(min_length=2, max_length=200, description="A few key words in English")
+    query: str = Field(
+        min_length=2,
+        max_length=200,
+        description="What the customer wants to know, as a short phrase in English",
+    )
 
 
 class HandoffInput(ToolInput):
@@ -103,8 +107,8 @@ TOOLS: dict[str, tuple[type[ToolInput], str]] = {
     "search_documents": (
         SearchInput,
         "Search the store's uploaded documents (shipping, sizes, care, FAQ) for general "
-        "questions. Returns up to 5 passages with document name and page. Needs no "
-        "verification.",
+        "questions. Matches by words and by meaning. Returns up to 5 passages with "
+        "document name and page. Needs no verification.",
     ),
     "handoff_to_human": (
         HandoffInput,

@@ -167,6 +167,43 @@ class ScriptedModel:
         return results
 
 
+class FakeEmbedder:
+    """Stands in for the embedding service. A text becomes a count of the topics it mentions,
+    so two texts on the same topic are close even when they share no word."""
+
+    TOPICS = {
+        "refund": 0,
+        "returned": 0,
+        "money": 0,
+        "delivery": 1,
+        "ship": 1,
+        "parcel": 1,
+        "arrive": 1,
+    }
+
+    def __init__(self):
+        self.down = False
+        self.calls: list[tuple[str, int]] = []
+
+    def embed(self, texts, kind):
+        from app.documents.embeddings import DIMENSIONS, EmbeddingUnavailable
+
+        if self.down:
+            raise EmbeddingUnavailable("down")
+        self.calls.append((kind, len(texts)))
+        vectors = []
+        for text in texts:
+            vector = [0.0] * DIMENSIONS
+            for word in text.lower().split():
+                for stem, topic in self.TOPICS.items():
+                    if word.startswith(stem):
+                        vector[topic] += 1.0
+            if not any(vector):
+                vector[-1] = 1.0  # about none of the topics
+            vectors.append(vector)
+        return vectors
+
+
 POLICY = {
     "refund": {
         "enabled": True,
@@ -218,6 +255,17 @@ def fake_model(monkeypatch):
     monkeypatch.setattr(loop, "RETRY_WAIT_SECONDS", 0)
     yield scripted
     model.set_model(None)
+
+
+@pytest.fixture
+def fake_embedder():
+    """Without this fixture there is no embedding service, and search goes by words alone."""
+    from app.documents import embeddings
+
+    fake = FakeEmbedder()
+    embeddings.set_embedder(fake)
+    yield fake
+    embeddings.set_embedder(None)
 
 
 def register(

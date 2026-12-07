@@ -1,4 +1,4 @@
-"""Uploaded PDFs and their searchable passages."""
+"""Uploaded PDFs and their passages, searchable by words and by meaning."""
 
 import re
 from typing import Any
@@ -20,16 +20,25 @@ def list_documents(tenant_id: int) -> list[dict[str, Any]]:
     )
 
 
+def vector_text(vector: list[float] | None) -> str | None:
+    """A vector in the text form Postgres reads: [0.1,0.2,...]."""
+    if vector is None:
+        return None
+    return "[" + ",".join(repr(float(number)) for number in vector) + "]"
+
+
 def add_document(
     tenant_id: int,
     *,
     file_name: str,
     content: bytes,
     page_count: int,
-    passages: list[tuple[int, int, str]],
+    passages: list[tuple[int, int, str, int]],
+    embeddings: list[list[float]] | None,
     max_documents: int,
 ) -> dict[str, Any] | None:
-    """Saves the file and its passages together.
+    """Saves the file and its passages together. `embeddings` holds one vector per passage,
+    or is None when they could not be made; the passages are then saved without.
     Returns None if the store already holds the maximum number of documents."""
     with tx() as conn:
         # Lock the tenant row so two uploads at once cannot both slip under the limit.
@@ -44,13 +53,16 @@ def add_document(
             conn,
         )
 
+        vectors = embeddings if embeddings is not None else [None] * len(passages)
         passage_rows = [
-            (tenant_id, document["id"], page, position, text) for page, position, text in passages
+            (tenant_id, document["id"], page, position, text, overlap, vector_text(vector))
+            for (page, position, text, overlap), vector in zip(passages, vectors, strict=True)
         ]
         with conn.cursor() as cursor:
             cursor.executemany(
-                """INSERT INTO document_passages (tenant_id, document_id, page, position, text)
-                   VALUES (%s, %s, %s, %s, %s)""",
+                """INSERT INTO document_passages
+                          (tenant_id, document_id, page, position, text, overlap_words, embedding)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s::vector)""",
                 passage_rows,
             )
         return document
@@ -71,22 +83,30 @@ def delete_document(tenant_id: int, document_id: int) -> bool:
 
 
 def document_pages(tenant_id: int, document_id: int) -> dict[int, str]:
-    """The text of each page, rebuilt from its passages."""
+    """The text of each page, rebuilt from its passages. The words a passage repeats from
+    the one before it are left out, so the page reads as it does in the PDF."""
     found = rows(
-        """SELECT page, string_agg(text, ' ' ORDER BY position) AS text FROM document_passages
-                     WHERE tenant_id = %s AND document_id = %s GROUP BY page ORDER BY page""",
+        """SELECT page, text, overlap_words FROM document_passages
+            WHERE tenant_id = %s AND document_id = %s ORDER BY page, position""",
         (tenant_id, document_id),
     )
-    return {entry["page"]: entry["text"] for entry in found}
+    pages: dict[int, list[str]] = {}
+    for passage in found:
+        words = passage["text"].split()[passage["overlap_words"] :]
+        pages.setdefault(passage["page"], []).extend(words)
+    return {page: " ".join(words) for page, words in pages.items()}
 
 
-def search_passages(tenant_id: int, query: str, limit: int = 5) -> list[dict[str, Any]]:
+# ---- search (app/documents/search.py merges the two)
+
+
+def search_by_words(tenant_id: int, query: str, limit: int) -> list[dict[str, Any]]:
     """Full-text search over this tenant's passages. Any query word may match; better matches rank higher."""
     words = re.findall(r"[A-Za-z0-9]+", query)[:20]
     if not words:
         return []
     return rows(
-        """SELECT p.text, p.page, d.file_name,
+        """SELECT p.id, p.text, p.page, d.file_name,
                   ts_rank_cd(p.search, q.query) AS rank
              FROM document_passages p
              JOIN documents d ON d.id = p.document_id AND d.tenant_id = p.tenant_id,
@@ -94,4 +114,41 @@ def search_passages(tenant_id: int, query: str, limit: int = 5) -> list[dict[str
             WHERE p.tenant_id = %s AND p.search @@ q.query
             ORDER BY rank DESC, p.id LIMIT %s""",
         (" | ".join(words), tenant_id, limit),
+    )
+
+
+def search_by_meaning(tenant_id: int, vector: list[float], limit: int) -> list[dict[str, Any]]:
+    """This tenant's passages nearest to the query vector, with their cosine similarity.
+
+    A store holds a few hundred passages at most, so every one of them is compared. That is
+    exact, and it keeps the tenant filter ahead of the comparison; an approximate index
+    would search across all stores first and filter afterwards.
+    """
+    return rows(
+        """SELECT p.id, p.text, p.page, d.file_name,
+                  1 - (p.embedding <=> q.vector) AS similarity
+             FROM document_passages p
+             JOIN documents d ON d.id = p.document_id AND d.tenant_id = p.tenant_id,
+                  (SELECT %s::vector AS vector) AS q
+            WHERE p.tenant_id = %s AND p.embedding IS NOT NULL
+            ORDER BY p.embedding <=> q.vector, p.id LIMIT %s""",
+        (vector_text(vector), tenant_id, limit),
+    )
+
+
+# ---- filling in embeddings that could not be made at upload
+
+
+def passages_without_embedding(limit: int) -> list[dict[str, Any]]:
+    """Across every store: used only by scripts/embed_passages.py, never by a request."""
+    return rows(
+        "SELECT id, tenant_id, text FROM document_passages WHERE embedding IS NULL ORDER BY id LIMIT %s",
+        (limit,),
+    )
+
+
+def set_passage_embedding(tenant_id: int, passage_id: int, vector: list[float]) -> None:
+    run(
+        "UPDATE document_passages SET embedding = %s::vector WHERE tenant_id = %s AND id = %s",
+        (vector_text(vector), tenant_id, passage_id),
     )

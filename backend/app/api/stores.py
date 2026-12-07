@@ -12,6 +12,7 @@ from app.db import documents as documents_db
 from app.db import tenants as db
 from app.db.log import log_activity
 from app.documents import pdf
+from app.documents.embeddings import embed_passages
 from app.documents.policy_extraction import suggest_policy
 from app.errors import ApiError
 from app.policy.values import FIELD_KEYS, Policy, get_field
@@ -98,12 +99,17 @@ def upload_document(file: UploadFile, session: Session = Depends(require_session
     name = (file.filename or "document.pdf").replace("\\", "/").split("/")[-1][
         :120
     ] or "document.pdf"
+    passages = pdf.split_passages(pages)
+    # None when the embedding service is unavailable. The upload still succeeds: the
+    # passages are found by their words until scripts/embed_passages.py fills the gap.
+    embeddings = embed_passages([text for _, _, text, _ in passages])
     document = documents_db.add_document(
         session.tenant_id,
         file_name=name,
         content=content,
         page_count=len(pages),
-        passages=pdf.split_passages(pages),
+        passages=passages,
+        embeddings=embeddings,
         max_documents=pdf.MAX_DOCUMENTS,
     )
     if document is None:
@@ -111,7 +117,7 @@ def upload_document(file: UploadFile, session: Session = Depends(require_session
     log_activity(
         session.tenant_id,
         tool="document_upload",
-        inputs={"fileName": name, "pages": len(pages)},
+        inputs={"fileName": name, "pages": len(pages), "embedded": embeddings is not None},
         result="saved",
     )
     return _document(document)

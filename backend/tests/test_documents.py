@@ -87,6 +87,96 @@ def test_search_is_per_store_and_needs_no_verification(client, stores, fake_mode
     assert client.get(f"/api/store/documents/{doc}/file").status_code == 404
 
 
+def search_result(client, store, fake_model, query: str) -> str:
+    """What the agent is shown when it searches the store's documents for `query`."""
+    chat = Chat(client, store)
+    fake_model.say([("search_documents", {"query": query})], "answer")
+    chat.send("a question")
+    return fake_model.tool_results()[-1]
+
+
+def test_search_finds_by_meaning_when_no_word_matches(client, stores, fake_model, fake_embedder):
+    store = register(client)
+    login(client, store)
+    upload(client, "returns.pdf", RETURNS)
+    upload(client, "shipping-guide.pdf", SHIPPING)
+    assert ("document", 2) in fake_embedder.calls  # the two pages of returns.pdf, in one call
+
+    # No word of this question is in either document; only its meaning matches.
+    found = search_result(client, store, fake_model, "money back please")
+    assert "[returns.pdf, page 1]" in found and "full refund" in found
+    assert "shipping-guide.pdf" not in found
+
+    # A passage that matches by words and by meaning comes before one that matches by one.
+    found = search_result(client, store, fake_model, "parcel BlueDart")
+    assert found.index("shipping-guide.pdf") < found.index("returns.pdf")
+
+    # A question the documents do not cover still finds nothing.
+    assert search_result(client, store, fake_model, "gift cards").startswith("Nothing found")
+
+    # Without the embedding service, search goes by words alone.
+    fake_embedder.down = True
+    assert search_result(client, store, fake_model, "money back please").startswith("Nothing found")
+    assert "2 to 4 working days" in search_result(client, store, fake_model, "metro cities")
+
+
+def test_upload_without_the_embedding_service_and_filling_in_later(client, stores, fake_model):
+    from app.db.core import one
+    from app.documents import embeddings
+    from scripts import embed_passages
+    from tests.conftest import FakeEmbedder
+
+    store = register(client)
+    login(client, store)
+    assert upload(client, "returns.pdf", RETURNS).status_code == 201  # no service: still saved
+    missing = "SELECT count(*) AS n FROM document_passages WHERE embedding IS NULL"
+    assert one(missing)["n"] >= 2
+    assert search_result(client, store, fake_model, "money back please").startswith("Nothing found")
+    assert "7 days" in search_result(client, store, fake_model, "refund")
+
+    embeddings.set_embedder(FakeEmbedder())
+    try:
+        embed_passages.main()
+        assert one(missing)["n"] == 0
+        assert "full refund" in search_result(client, store, fake_model, "money back please")
+    finally:
+        embeddings.set_embedder(None)
+
+
+def test_passages_overlap_and_pages_are_rebuilt_without_the_repeat(client, stores):
+    from app.db import documents as documents_db
+    from app.db.core import one
+    from app.documents import pdf
+
+    words = [f"word{n}" for n in range(700)]
+    passages = pdf.split_passages([" ".join(words), "", "a short page"])
+    assert [(page, position, overlap) for page, position, _, overlap in passages] == [
+        (1, 0, 0),
+        (1, 1, 50),
+        (1, 2, 50),
+        (3, 0, 0),
+    ]
+    first, second, third = (text.split() for _, _, text, _ in passages[:3])
+    assert first == words[:300]
+    assert second == words[250:600]  # starts with the last 50 words of the first
+    assert third == words[550:]
+    # A tail under 60 words joins the passage before it.
+    assert len(pdf.split_passages([" ".join(words[:340])])) == 1
+
+    store = register(client)
+    login(client, store)
+    lines = [" ".join(words[start : start + 10]) for start in range(0, 400, 10)]
+    content = make_pdf("\n".join(lines))
+    document_id = upload(client, "long.pdf", content).json()["id"]
+    tenant_id = one("SELECT tenant_id FROM documents WHERE id = %s", (document_id,))["tenant_id"]
+    saved = one(
+        "SELECT count(*) AS n, max(overlap_words) AS overlap FROM document_passages WHERE document_id = %s",
+        (document_id,),
+    )
+    assert (saved["n"], saved["overlap"]) == (2, 50)
+    assert documents_db.document_pages(tenant_id, document_id) == {1: " ".join(words[:400])}
+
+
 def answer(**found) -> str:
     names = [
         "refund_enabled",

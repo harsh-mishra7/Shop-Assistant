@@ -35,8 +35,8 @@ from app.agent.turn import Turn
 from app.connectors.base import Order, StoreError
 from app.db import actions as actions_db
 from app.db import chat as chat_db
-from app.db import documents as documents_db
 from app.db.log import log_activity
+from app.documents import search
 from app.policy import engine
 from app.policy.values import REFUND_REASONS
 
@@ -141,7 +141,7 @@ def get_order(turn: Turn, args: OrderInput) -> ToolResult:
 
 
 def search_documents(turn: Turn, args: SearchInput) -> ToolResult:
-    passages = documents_db.search_passages(turn.tenant_id, args.query, PASSAGES_RETURNED)
+    passages = search.search(turn.tenant_id, args.query, PASSAGES_RETURNED)
 
     if not passages:
         return ToolResult(

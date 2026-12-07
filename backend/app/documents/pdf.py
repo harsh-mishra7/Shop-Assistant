@@ -11,6 +11,8 @@ MAX_BYTES = 5 * 1024 * 1024
 MAX_PAGES = 50
 MAX_DOCUMENTS = 10
 PASSAGE_WORDS = 300
+OVERLAP_WORDS = 50
+SMALLEST_TAIL_WORDS = 60
 
 
 def extract_pages(content: bytes) -> list[str]:
@@ -45,13 +47,25 @@ def extract_pages(content: bytes) -> list[str]:
     return pages
 
 
-def split_passages(pages: list[str]) -> list[tuple[int, int, str]]:
-    """(page number, position on the page, text), about 300 words each. A passage never crosses a page."""
+def split_passages(pages: list[str]) -> list[tuple[int, int, str, int]]:
+    """(page number, position on the page, text, overlap words) for every passage.
+
+    A passage holds about 300 new words and never crosses a page. Every passage after the
+    first on its page also starts with the last 50 words of the one before it, so a sentence
+    cut at a boundary is whole in one of the two. The last number says how many words at the
+    start are that repeat (0 for the first passage of a page).
+    """
     passages = []
     for number, text in enumerate(pages, start=1):
         words = text.split()
-        chunks = [words[i : i + PASSAGE_WORDS] for i in range(0, len(words), PASSAGE_WORDS)]
-        if len(chunks) > 1 and len(chunks[-1]) < 60:  # do not leave a tiny tail by itself
-            chunks[-2].extend(chunks.pop())
-        passages += [(number, position, " ".join(chunk)) for position, chunk in enumerate(chunks)]
+        start = 0
+        position = 0
+        while start < len(words):
+            end = start + PASSAGE_WORDS
+            if len(words) - end < SMALLEST_TAIL_WORDS:  # do not leave a tiny tail by itself
+                end = len(words)
+            overlap = min(OVERLAP_WORDS, start)
+            passages.append((number, position, " ".join(words[start - overlap : end]), overlap))
+            start = end
+            position += 1
     return passages
