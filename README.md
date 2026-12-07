@@ -7,7 +7,7 @@ A customer-support chat agent for online stores that can also act: refund, cance
 
 ## Run it locally
 
-Needs Python 3.12+, Node 20+, PostgreSQL, and the Drape test store in `../drape-store`.
+Needs Python 3.12+, Node 20+, PostgreSQL with the [pgvector](https://github.com/pgvector/pgvector) extension, and the Drape test store in `../drape-store`.
 
 ```bash
 # 1. Backend (port 8000)
@@ -15,6 +15,7 @@ cd backend
 python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 cp .env.example .env          # set SECRET_KEY and GEMINI_API_KEY (free: https://aistudio.google.com/apikey)
 python -m app.db.setup        # creates the agentx database and its tables
+                              # if it stops asking for pgvector, run the one command it prints, then run it again
 uvicorn app.main:app --port 8000
 
 # 2. Frontend (port 3001)
@@ -36,7 +37,7 @@ Restart Drape, open http://localhost:3000, log in as `aarav.sharma@example.com` 
 
 ```bash
 cd backend
-python -m pytest tests            # no model needed; uses its own database, agentx_test
+python -m pytest tests            # no model needed; uses its own database, agentx_test (which also needs pgvector)
 python -m evals.run --only refund-ok     # one scripted customer against the real model
 python -m evals.run --runs 4 --name full # everything; rerun the same command to continue after the daily quota runs out
 python -m evals.extraction        # policy values read from test documents

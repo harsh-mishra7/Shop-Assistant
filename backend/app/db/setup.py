@@ -44,8 +44,28 @@ def ensure_database(url: str) -> None:
     print(f"created database {name}")
 
 
+def ensure_vector_extension(url: str) -> None:
+    """Turns on pgvector in this database. Postgres lets only a superuser do that, so if
+    we are not one, stop with the one command that is needed."""
+    name = str(conninfo_to_dict(url).get("dbname") or "")
+    with psycopg.connect(url) as conn:
+        if conn.execute("SELECT 1 FROM pg_extension WHERE extname = 'vector'").fetchone():
+            return
+        try:
+            conn.execute("CREATE EXTENSION vector")
+        except (psycopg.errors.InsufficientPrivilege, psycopg.errors.UndefinedFile) as error:
+            raise SystemExit(
+                f"The database {name} needs the pgvector extension, and this user may not turn "
+                f"it on ({str(error).splitlines()[0]}).\n"
+                "Install pgvector if it is missing (https://github.com/pgvector/pgvector), "
+                "then run this once as the Postgres superuser:\n\n"
+                f'    sudo -u postgres psql -d {name} -c "CREATE EXTENSION IF NOT EXISTS vector"\n'
+            ) from error
+
+
 def apply_schema(url: str, reset: bool = False) -> None:
     ensure_database(url)
+    ensure_vector_extension(url)
     schema = (BACKEND_DIR / "db" / "schema.sql").read_text()
 
     with psycopg.connect(url) as conn:

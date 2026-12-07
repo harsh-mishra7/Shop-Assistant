@@ -30,6 +30,7 @@ class Settings:
     database_url: str
     gemini_api_key: str
     gemini_model: str
+    gemini_embedding_model: str
     secret_key: bytes
     frontend_url: str
     cookie_secure: bool
@@ -53,6 +54,7 @@ def settings() -> Settings:
         database_url=os.environ.get("DATABASE_URL", "postgresql:///agentx"),
         gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
         gemini_model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
+        gemini_embedding_model=os.environ.get("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"),
         secret_key=secret_key,
         frontend_url=os.environ.get("FRONTEND_URL", "http://localhost:3001").rstrip("/"),
         cookie_secure=_flag("COOKIE_SECURE", False),

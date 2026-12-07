@@ -1,6 +1,9 @@
 -- AgentX database. Every table that holds store data carries tenant_id.
 -- Applied by `python -m app.db.setup`; safe to run again (IF NOT EXISTS).
 
+-- Needs the pgvector extension: document passages are also searched by meaning, through
+-- an embedding. app/db/setup.py turns it on before this file runs.
+
 CREATE TABLE IF NOT EXISTS tenants (
   id                        BIGSERIAL PRIMARY KEY,
   public_id                 TEXT NOT NULL UNIQUE,
@@ -118,8 +121,16 @@ CREATE TABLE IF NOT EXISTS document_passages (
   page        INT NOT NULL,
   position    INT NOT NULL,
   text        TEXT NOT NULL,
-  search      TSVECTOR GENERATED ALWAYS AS (to_tsvector('english', text)) STORED
+  -- How many words at the start of `text` repeat the end of the passage before it.
+  overlap_words INT NOT NULL DEFAULT 0,
+  search      TSVECTOR GENERATED ALWAYS AS (to_tsvector('english', text)) STORED,
+  -- NULL when the embedding service was unavailable at upload; such a passage is
+  -- still found by its words. `python -m scripts.embed_passages` fills the gaps.
+  embedding   vector(768)
 );
+-- For databases created before passages had an overlap and an embedding.
+ALTER TABLE document_passages ADD COLUMN IF NOT EXISTS overlap_words INT NOT NULL DEFAULT 0;
+ALTER TABLE document_passages ADD COLUMN IF NOT EXISTS embedding vector(768);
 CREATE INDEX IF NOT EXISTS passages_search ON document_passages USING GIN (search);
 CREATE INDEX IF NOT EXISTS passages_document ON document_passages (tenant_id, document_id, page, position);
 
