@@ -35,6 +35,9 @@ def pool() -> ConnectionPool[Conn]:
             min_size=1,
             max_size=10,
             kwargs={"row_factory": dict_row},
+            # A hosted database closes idle connections when it goes to sleep. Test each
+            # connection before handing it out, so a dead one is replaced and not used.
+            check=ConnectionPool.check_connection,
             open=True,
         )
     return _pool
