@@ -46,7 +46,7 @@ function sideOf(message: Message, perspective: Perspective): "left" | "right" | 
 function labelOf(message: Message, perspective: Perspective): string | null {
   if (perspective === "customer") return message.role === "operator" ? "Support team" : null;
   if (message.role === "customer") return "Customer";
-  if (message.role === "agent") return "AgentX";
+  if (message.role === "agent") return "Shop Assistant";
   if (message.role === "operator") return "You";
   return null;
 }

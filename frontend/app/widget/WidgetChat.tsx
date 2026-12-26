@@ -97,7 +97,7 @@ export default function WidgetChat() {
       const data: unknown = event.data;
       if (!data || typeof data !== "object") return;
       const msg = data as { type?: unknown; token?: unknown; open?: unknown };
-      if (msg.type === "agentx:identity") {
+      if (msg.type === "shopassistant:identity") {
         const token = typeof msg.token === "string" && msg.token ? msg.token : null;
         if (resolveIdentity) {
           const resolve = resolveIdentity;
@@ -106,7 +106,7 @@ export default function WidgetChat() {
         } else {
           resync(token);
         }
-      } else if (msg.type === "agentx:visibility") {
+      } else if (msg.type === "shopassistant:visibility") {
         setPanelOpen(msg.open !== false);
       }
     }
@@ -121,7 +121,7 @@ export default function WidgetChat() {
             resolve(null);
           }
         }, IDENTITY_WAIT_MS);
-        window.parent.postMessage({ type: "agentx:ready" }, target);
+        window.parent.postMessage({ type: "shopassistant:ready" }, target);
       });
     }
 
@@ -337,7 +337,7 @@ export default function WidgetChat() {
 
   function closePanel() {
     const target = normalizeOrigin(store?.allowedOrigin);
-    if (target) window.parent.postMessage({ type: "agentx:close" }, target);
+    if (target) window.parent.postMessage({ type: "shopassistant:close" }, target);
   }
 
   if (!validUrl || phase === "unavailable") {
@@ -462,11 +462,11 @@ export default function WidgetChat() {
             void send();
           }}
         >
-          <label htmlFor="agentx-message" className="sr-only">
+          <label htmlFor="shop-assistant-message" className="sr-only">
             Your message
           </label>
           <textarea
-            id="agentx-message"
+            id="shop-assistant-message"
             ref={inputRef}
             rows={1}
             value={draft}

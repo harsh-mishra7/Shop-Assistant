@@ -1,6 +1,6 @@
 """Signs an identity token the way a store's server does (HS256 JWT).
 
-AgentX itself never signs tokens; it only checks them (token.py). This is here for the
+Shop Assistant itself never signs tokens; it only checks them (token.py). This is here for the
 tests and the conversation test runner, which play the part of the store.
 """
 

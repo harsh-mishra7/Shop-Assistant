@@ -66,7 +66,7 @@ def test_connection(api_base_url: str, api_key: str) -> str:
         raise ApiError(422, "connection_failed", "Enter the API key.", "apiKey")
     try:
         build_connector("support-api", base, api_key.strip()).verify_customer(
-            "connection-test@agentx.invalid", "TEST-0"
+            "connection-test@shopassistant.invalid", "TEST-0"
         )
     except StoreError as error:
         field = "apiKey" if error.code == "store_key_rejected" else "apiBaseUrl"

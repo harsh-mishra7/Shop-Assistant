@@ -7,7 +7,7 @@ export function Wordmark({ className }: { className?: string }) {
         <rect width="24" height="24" rx="6" fill="var(--color-accent)" />
         <path d="M7 8.5h10v6H12l-3 2.5v-2.5H7v-6z" fill="#fff" />
       </svg>
-      AgentX
+      Shop Assistant
     </span>
   );
 }

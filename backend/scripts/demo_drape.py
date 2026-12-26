@@ -1,4 +1,4 @@
-"""Sets up the Drape test store on a local AgentX, through the same API the registration form uses.
+"""Sets up the Drape test store on a local Shop Assistant, through the same API the registration form uses.
 
     python -m scripts.demo_drape            register Drape (or log in if it exists) and print the widget values
     python -m scripts.demo_drape --install  also write those values into ../drape-store/.env (a backup is kept)

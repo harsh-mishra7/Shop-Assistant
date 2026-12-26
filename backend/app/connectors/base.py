@@ -1,4 +1,4 @@
-"""The one interface the rest of AgentX uses to reach a store, and the order shape it returns."""
+"""The one interface the rest of Shop Assistant uses to reach a store, and the order shape it returns."""
 
 from dataclasses import dataclass, field
 from datetime import datetime

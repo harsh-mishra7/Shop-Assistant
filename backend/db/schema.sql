@@ -1,4 +1,4 @@
--- AgentX database. Every table that holds store data carries tenant_id.
+-- Shop Assistant database. Every table that holds store data carries tenant_id.
 -- Applied by `python -m app.db.setup`; safe to run again (IF NOT EXISTS).
 
 -- Needs the pgvector extension: document passages are also searched by meaning, through

@@ -274,10 +274,10 @@ export default function PolicyForm({
         </Alert>
       )}
 
-      <Group title="What AgentX may do">
+      <Group title="What Shop Assistant may do">
         <YesNo
           label="Refunds"
-          question="May AgentX refund orders?"
+          question="May Shop Assistant refund orders?"
           value={values.refundEnabled}
           onChange={(v) => set("refundEnabled", v)}
           error={fieldError("refund.enabled")}
@@ -285,7 +285,7 @@ export default function PolicyForm({
         />
         <YesNo
           label="Cancellations"
-          question="May AgentX cancel orders that have not shipped?"
+          question="May Shop Assistant cancel orders that have not shipped?"
           value={values.cancelEnabled}
           onChange={(v) => set("cancelEnabled", v)}
           error={fieldError("cancel.enabled")}
@@ -293,7 +293,7 @@ export default function PolicyForm({
         />
         <YesNo
           label="Address changes"
-          question="May AgentX change the delivery address of orders that have not shipped?"
+          question="May Shop Assistant change the delivery address of orders that have not shipped?"
           value={values.addressEnabled}
           onChange={(v) => set("addressEnabled", v)}
           error={fieldError("addressChange.enabled")}
@@ -315,7 +315,7 @@ export default function PolicyForm({
         />
         <WholeNumber
           label="Refunds above this amount need your approval"
-          question="A refund up to this amount is issued by AgentX. A larger one waits for you."
+          question="A refund up to this amount is issued by Shop Assistant. A larger one waits for you."
           prefix={currency}
           value={values.approvalAbove}
           onChange={(v) => set("approvalAbove", v)}
@@ -337,7 +337,7 @@ export default function PolicyForm({
       <Group title="Orders that have not arrived">
         <WholeNumber
           label="Days after shipping before an undelivered order is handed to a person"
-          question="Until then AgentX asks the customer to wait a little longer."
+          question="Until then Shop Assistant asks the customer to wait a little longer."
           suffix="days"
           value={values.handoffDays}
           onChange={(v) => set("handoffDays", v)}
@@ -525,7 +525,7 @@ function Reasons({
     <Row>
       <fieldset>
         <legend className="text-sm font-medium text-zinc-900">Accepted refund reasons</legend>
-        <p className="text-sm text-zinc-600">AgentX asks the customer for a reason and refunds only for these. Choose at least one.</p>
+        <p className="text-sm text-zinc-600">Shop Assistant asks the customer for a reason and refunds only for these. Choose at least one.</p>
         <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
           {options.length === 0 && <p className="text-sm text-zinc-500">No reasons are available.</p>}
           {options.map((o) => (

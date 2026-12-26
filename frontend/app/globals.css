@@ -22,7 +22,7 @@ body {
   outline-offset: 2px;
 }
 
-@keyframes agentx-typing {
+@keyframes shop-assistant-typing {
   0%,
   60%,
   100% {
@@ -36,7 +36,7 @@ body {
 }
 
 .typing-dot {
-  animation: agentx-typing 1.2s infinite ease-in-out;
+  animation: shop-assistant-typing 1.2s infinite ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

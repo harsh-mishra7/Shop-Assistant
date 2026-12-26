@@ -56,7 +56,7 @@ export default function ConversationsPage() {
       {data && conversations.length === 0 && (
         <EmptyState title={filter === "needs_human" ? "No chat is waiting for a person" : "No conversations yet"}>
           {filter === "needs_human"
-            ? "Chats that AgentX hands off appear here."
+            ? "Chats that Shop Assistant hands off appear here."
             : "Chats appear here once customers start using the chat button on your site."}
         </EmptyState>
       )}

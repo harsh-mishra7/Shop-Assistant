@@ -8,7 +8,7 @@ from uuid import UUID
 
 from app.db import chat as db
 
-NOTE_MARK = "[AgentX system note]"
+NOTE_MARK = "[Shop Assistant system note]"
 
 
 def customer_text_for_model(text: str) -> dict:

@@ -20,7 +20,7 @@ async def lifespan(_: FastAPI):
     close_pool()
 
 
-app = FastAPI(title="AgentX", lifespan=lifespan)
+app = FastAPI(title="Shop Assistant", lifespan=lifespan)
 for module in (chat, auth, stores, operator):
     app.include_router(module.router)
 

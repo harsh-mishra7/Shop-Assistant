@@ -1,6 +1,6 @@
-# AgentX frontend
+# Shop Assistant frontend
 
-The Next.js half of AgentX: the register, log in and dashboard pages, the chat page shown inside the widget iframe (`/widget`), and the loader script stores paste into their site (`public/widget.js`).
+The Next.js half of Shop Assistant: the register, log in and dashboard pages, the chat page shown inside the widget iframe (`/widget`), and the loader script stores paste into their site (`public/widget.js`).
 
 It holds no business logic and no secrets. Every `/api/*` request is forwarded to the FastAPI backend, so the browser only ever talks to this origin.
 

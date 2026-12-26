@@ -58,7 +58,7 @@ export default function SettingsPage() {
           <Section
             id="documents"
             title="Documents"
-            description="AgentX answers customers' general questions from these, and can suggest policy values from them."
+            description="Shop Assistant answers customers' general questions from these, and can suggest policy values from them."
           >
             <DocumentsManager showReminder />
           </Section>
@@ -109,7 +109,7 @@ function StoreDetails({ store, onSaved }: { store: Store; onSaved: (s: Store) =>
   const known = ["name", "website", "currency"];
 
   return (
-    <Section id="store" title="Store details" description="The name AgentX uses in chat, the website the chat button works on, and the currency amounts are shown in.">
+    <Section id="store" title="Store details" description="The name Shop Assistant uses in chat, the website the chat button works on, and the currency amounts are shown in.">
       <form
         noValidate
         className="grid gap-4 sm:grid-cols-2"
@@ -257,7 +257,7 @@ function PolicySection({ store, onSaved }: { store: Store; onSaved: (s: Store) =
     <Section
       id="policy"
       title="Policy values"
-      description="The rules AgentX follows for your store. A change applies from the next request onwards."
+      description="The rules Shop Assistant follows for your store. A change applies from the next request onwards."
     >
       <div className="space-y-4">
         {saved && <Alert tone="success">Policy confirmed. It applies from the next request onwards.</Alert>}
@@ -316,7 +316,7 @@ function ChatButton({ store }: { store: Store }) {
   }
 
   return (
-    <Section id="chat-button" title="Chat button" description="The line that adds the chat button to your site, and the secret your site uses to tell AgentX which customer is signed in.">
+    <Section id="chat-button" title="Chat button" description="The line that adds the chat button to your site, and the secret your site uses to tell Shop Assistant which customer is signed in.">
       <div className="space-y-6">
         <CopyField
           label="Line to paste into every page of your site"

@@ -1,8 +1,8 @@
-# AgentX architecture, simplified
+# Shop Assistant architecture, simplified
 
-The main architecture of AgentX in two parts: what a store gives us and how we store it, then what a customer can do and how each message is processed. Details such as login, limits and edge cases are left out; they are in [technical-architecture.md](technical-architecture.md).
+The main architecture of Shop Assistant in two parts: what a store gives us and how we store it, then what a customer can do and how each message is processed. Details such as login, limits and edge cases are left out; they are in [technical-architecture.md](technical-architecture.md).
 
-AgentX is a support chat assistant for online stores. It answers customers' questions and can refund an order, cancel an order or change a delivery address, always inside the store's own policy.
+Shop Assistant is a support chat assistant for online stores. It answers customers' questions and can refund an order, cancel an order or change a delivery address, always inside the store's own policy.
 
 ---
 
@@ -10,13 +10,13 @@ AgentX is a support chat assistant for online stores. It answers customers' ques
 
 ## 1. What the store owner does in the dashboard
 
-The store owner gives AgentX three things, in this order.
+The store owner gives Shop Assistant three things, in this order.
 
-| # | What | What the owner does | What AgentX uses it for |
+| # | What | What the owner does | What Shop Assistant uses it for |
 |---|---|---|---|
 | 1 | **APIs** | Enters the address and key of the store's support API | The agent's tools: looking up orders and making changes |
 | 2 | **Documents** | Uploads the store's policy documents as PDFs: refund policy, shipping guide, FAQ, size chart | Answering customers' general questions, and suggesting the policy values in step 3 |
-| 3 | **Policy values** | Checks a short form that AgentX has already filled in from the documents, corrects what is wrong, and confirms | The rules that decide whether an action is allowed |
+| 3 | **Policy values** | Checks a short form that Shop Assistant has already filled in from the documents, corrects what is wrong, and confirms | The rules that decide whether an action is allowed |
 
 The policy values are a fixed set that every store must have:
 
@@ -112,7 +112,7 @@ Every table carries the store's id, and every query filters on it, so one store 
 
 A chat button sits on the store's website. In the chat the customer can:
 
-| The customer wants to | AgentX does |
+| The customer wants to | Shop Assistant does |
 |---|---|
 | Ask a general question (shipping, sizes, how returns work) | Answers from the store's documents |
 | Know where an order is, or see past orders | Looks it up through the store's API |

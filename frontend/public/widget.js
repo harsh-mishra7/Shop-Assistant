@@ -1,9 +1,9 @@
 /*
- * AgentX chat button.
+ * Shop Assistant chat button.
  *
  * A store adds one line to its site:
  *
- *   <script src="https://AGENTX/widget.js" data-tenant="PUBLIC_ID"
+ *   <script src="https://SHOP-ASSISTANT/widget.js" data-tenant="PUBLIC_ID"
  *           data-identity-endpoint="/api/support/identity-token" async></script>
  *
  * data-tenant             the store's public id
@@ -11,12 +11,12 @@
  *                         { token, expiresAt } for the signed-in customer, or 401.
  *
  * The script adds a chat button to the corner of the page. Pressing it opens the
- * AgentX chat page in an iframe. Nothing else on the page is touched.
+ * Shop Assistant chat page in an iframe. Nothing else on the page is touched.
  */
 (function () {
   "use strict";
 
-  if (window.__agentxWidget) return;
+  if (window.__shopAssistantWidget) return;
 
   var script =
     document.currentScript ||
@@ -25,13 +25,13 @@
 
   var tenant = (script.getAttribute("data-tenant") || "").trim();
   if (!tenant) {
-    if (window.console) console.warn("[AgentX] The widget script needs a data-tenant attribute.");
+    if (window.console) console.warn("[Shop Assistant] The widget script needs a data-tenant attribute.");
     return;
   }
 
-  var agentxOrigin;
+  var shopAssistantOrigin;
   try {
-    agentxOrigin = new URL(script.src, window.location.href).origin;
+    shopAssistantOrigin = new URL(script.src, window.location.href).origin;
   } catch {
     return;
   }
@@ -49,7 +49,7 @@
     }
   }
 
-  window.__agentxWidget = true;
+  window.__shopAssistantWidget = true;
 
   var OPEN_KEY = "agentx:open:" + tenant;
   var ACCENT = "#4f46e5";
@@ -131,7 +131,7 @@
 
   function post(message) {
     if (iframe && frameReady && iframe.contentWindow) {
-      iframe.contentWindow.postMessage(message, agentxOrigin);
+      iframe.contentWindow.postMessage(message, shopAssistantOrigin);
     }
   }
 
@@ -156,13 +156,13 @@
 
   function sendIdentity() {
     fetchIdentityToken().then(function (token) {
-      post({ type: "agentx:identity", token: token });
+      post({ type: "shopassistant:identity", token: token });
     });
   }
 
   function createPanel() {
     panel = document.createElement("div");
-    panel.id = "agentx-chat-panel";
+    panel.id = "shop-assistant-chat-panel";
     setStyles(panel, {
       position: "fixed",
       "z-index": Z_INDEX,
@@ -178,7 +178,7 @@
     iframe = document.createElement("iframe");
     iframe.title = "Support chat";
     iframe.src =
-      agentxOrigin +
+      shopAssistantOrigin +
       "/widget?store=" +
       encodeURIComponent(tenant) +
       "&origin=" +
@@ -205,7 +205,7 @@
       createPanel();
     } else {
       // The customer may have signed in or out since the panel was last open.
-      post({ type: "agentx:visibility", open: true });
+      post({ type: "shopassistant:visibility", open: true });
       if (frameReady) sendIdentity();
     }
     layout();
@@ -215,23 +215,23 @@
     if (!isOpen) return;
     isOpen = false;
     remember(false);
-    post({ type: "agentx:visibility", open: false });
+    post({ type: "shopassistant:visibility", open: false });
     layout();
     if (button) button.focus();
   }
 
   function onMessage(event) {
     // Only our own chat page, in our own iframe, is listened to.
-    if (event.origin !== agentxOrigin) return;
+    if (event.origin !== shopAssistantOrigin) return;
     if (!iframe || event.source !== iframe.contentWindow) return;
     var data = event.data;
     if (!data || typeof data !== "object") return;
 
-    if (data.type === "agentx:ready") {
+    if (data.type === "shopassistant:ready") {
       frameReady = true;
       sendIdentity();
-      post({ type: "agentx:visibility", open: isOpen });
-    } else if (data.type === "agentx:close") {
+      post({ type: "shopassistant:visibility", open: isOpen });
+    } else if (data.type === "shopassistant:close") {
       close();
     }
   }
@@ -241,7 +241,7 @@
 
     button = document.createElement("button");
     button.type = "button";
-    button.id = "agentx-chat-button";
+    button.id = "shop-assistant-chat-button";
     setStyles(button, {
       position: "fixed",
       right: "20px",

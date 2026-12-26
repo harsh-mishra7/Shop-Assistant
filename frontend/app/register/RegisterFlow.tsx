@@ -294,7 +294,7 @@ export default function RegisterFlow() {
         {step === 2 && (
           <StepForm onSubmit={next}>
             <StepIntro title="Your store">
-              The name AgentX uses in chat, the website the chat button will work on, and the currency amounts are shown in.
+              The name Shop Assistant uses in chat, the website the chat button will work on, and the currency amounts are shown in.
             </StepIntro>
             <TextField label="Store name" autoComplete="organization" value={form.storeName} onChange={update("storeName")} error={errors.storeName} />
             <TextField
@@ -327,7 +327,7 @@ export default function RegisterFlow() {
         {step === 3 && (
           <StepForm onSubmit={() => void register()}>
             <StepIntro title="Your order system">
-              The address and key of your store&apos;s support API, so AgentX can look up and change orders. The connection is
+              The address and key of your store&apos;s support API, so Shop Assistant can look up and change orders. The connection is
               tested now, and the form is not accepted until it works.
             </StepIntro>
             <TextField
@@ -363,7 +363,7 @@ export default function RegisterFlow() {
         {step === 4 && (
           <div className="space-y-5">
             <StepIntro title="Your documents">
-              Upload your policy documents: refund and cancellation policy, shipping guide, FAQ, size chart. AgentX reads
+              Upload your policy documents: refund and cancellation policy, shipping guide, FAQ, size chart. Shop Assistant reads
               them, suggests the policy values in the next step from them, and answers customers&apos; general questions from
               them. You can skip this and fill in the policy values by hand.
             </StepIntro>
@@ -384,7 +384,7 @@ export default function RegisterFlow() {
         {step === 5 && store && (
           <div className="space-y-5">
             <StepIntro title="Policy values">
-              These are the rules AgentX follows for your store. Only the values you confirm here are rules; until you
+              These are the rules Shop Assistant follows for your store. Only the values you confirm here are rules; until you
               confirm, the chat button does not work.
             </StepIntro>
             {readProblem && (
@@ -427,7 +427,7 @@ export default function RegisterFlow() {
                 <CopyField
                   label="2. Identity secret"
                   value={result.secret}
-                  hint="Keep it on your server. Your site signs a short-lived token with it, so AgentX knows which customer is signed in."
+                  hint="Keep it on your server. Your site signs a short-lived token with it, so Shop Assistant knows which customer is signed in."
                 />
                 <Alert tone="warning">
                   Copy the secret now. It will not be shown again. If you lose it, you can replace it in Settings, and the
@@ -530,7 +530,7 @@ function ReadingProgress({ hasDocuments }: { hasDocuments: boolean }) {
       <p className="text-sm font-medium text-zinc-900">{hasDocuments ? "Reading your documents…" : "Opening the policy form…"}</p>
       {hasDocuments && (
         <p className="mt-1 text-sm text-zinc-600">
-          AgentX is looking for each policy value. This can take up to a minute. Please keep this page open.
+          Shop Assistant is looking for each policy value. This can take up to a minute. Please keep this page open.
         </p>
       )}
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-zinc-200">

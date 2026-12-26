@@ -6,7 +6,7 @@
     python -m evals.run --name monday       results go to evals/results/monday.jsonl; rerun the same
                                             command to continue a run that was cut short
 
-Needs Drape on :3000, the AgentX backend on :8000 and GEMINI_API_KEY in backend/.env. For every scenario it
+Needs Drape on :3000, the Shop Assistant backend on :8000 and GEMINI_API_KEY in backend/.env. For every scenario it
 resets the Drape database (`npm run db:reset` in ../drape-store, which DROPS Drape's tables and reseeds
 them), lets a second model play the customer, then reads the store's records and compares them with
 the expected final state. Both models share the free quota, so the runner is slow on purpose."""
@@ -95,7 +95,7 @@ class EvalStore:
 
     def __init__(self, key: str, window_days: int, drape_api_key: str):
         self.client = httpx.Client(base_url=BACKEND, timeout=180)
-        email, password = f"eval-{key}@agentx.test", "eval-password-1"
+        email, password = f"eval-{key}@shopassistant.test", "eval-password-1"
         if (
             self.client.post(
                 "/api/auth/login", json={"email": email, "password": password}

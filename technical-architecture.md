@@ -1,13 +1,13 @@
-# AgentX technical architecture
+# Shop Assistant technical architecture
 
-How AgentX is built. It implements the behaviour described in [product-spec.md](product-spec.md); read that first.
+How Shop Assistant is built. It implements the behaviour described in [product-spec.md](product-spec.md); read that first.
 
 Each choice comes with a short "Why". Decisions that could reasonably go another way are listed in section 17.
 
 ## 1. The whole system in one picture
 
 ```
- Customer's browser                    AgentX (our app)                       Each store
+ Customer's browser                Shop Assistant (our app)                   Each store
 ┌──────────────────┐        ┌────────────────────────────────────┐        ┌────────────────┐
 │ Store page       │        │  Chat API                          │        │                │
 │  └ chat widget ──┼───────►│    │                               │        │  Support API   │
@@ -46,7 +46,7 @@ In words: the customer types in a widget on the store's page. The message goes t
 
 **Both halves must run on free hosting.** The backend in particular has to fit a free tier's small memory, so it uses no heavy libraries. This is why PDF text is read with `pypdf` (section 17).
 
-AgentX is a separate project in its own folder and its own database. In development the frontend runs on port 3001 and the backend on port 8000, next to the Drape test store on port 3000. It talks to each store only through that store's support API.
+Shop Assistant is a separate project in its own folder and its own database. In development the frontend runs on port 3001 and the backend on port 8000, next to the Drape test store on port 3000. It talks to each store only through that store's support API.
 
 **The browser talks to one address.** The frontend forwards every `/api/*` request to the backend, so the browser never calls the backend directly.
 
@@ -95,7 +95,7 @@ AgentX is a separate project in its own folder and its own database. In developm
 
 **The transcript is append-only.** We store exactly what was sent to and received from the model (text, thinking blocks, tool calls, tool results) and replay it unchanged on the next message. We never edit or trim earlier entries.
 
-**Things that happen without the model are added as system notes.** A button press, a decline and an operator's decision are appended to the transcript as a line starting with `[AgentX system note]`, followed by the fixed reply the customer was shown. The model therefore knows about them on its next turn. That marker is removed from anything a customer types, so a customer cannot fake a note.
+**Things that happen without the model are added as system notes.** A button press, a decline and an operator's decision are appended to the transcript as a line starting with `[Shop Assistant system note]`, followed by the fixed reply the customer was shown. The model therefore knows about them on its next turn. That marker is removed from anything a customer types, so a customer cannot fake a note.
 
 *Why:* the Gemini API expects the model's earlier steps, including the thought signatures attached to its tool calls, to be sent back as received, and an untouched transcript is also the honest record of what happened. Support chats are short, so the transcript is not summarised.
 
@@ -207,7 +207,7 @@ Action statuses: `proposed` → `executed`, `failed`, `cancelled`, `expired`, or
 
 ## 11. The store connector
 
-The rest of AgentX talks to one interface:
+The rest of Shop Assistant talks to one interface:
 
 ```
 verifyCustomer(email, orderId)        getOrder(orderId)
@@ -228,7 +228,7 @@ A store's support API is not required to check who owns an order or to apply the
 
 ## 12. Many stores
 
-AgentX serves many stores from one app and one database. Each store is a tenant.
+Shop Assistant serves many stores from one app and one database. Each store is a tenant.
 
 **Registration.** The operator goes through the registration form described in the product spec, section 12. It is saved in two stages, because documents must be uploaded before the policy values exist.
 
@@ -433,7 +433,7 @@ Running τ-bench itself (a public benchmark, in Python, with its own stores and 
 ## 18. Project layout
 
 ```
-agentx/
+ShopAssistant/
   frontend/                Next.js
     app/
       register/            the store registration form
@@ -462,7 +462,7 @@ agentx/
       db/                  queries, every one filtered by tenant
     tests/                 pytest tests (policy, actions, isolation, auth, documents)
     evals/                 scenarios, the test runner, extraction tests, test documents
-    scripts/demo_drape.py  registers the Drape test store on a local AgentX
+    scripts/demo_drape.py  registers the Drape test store on a local Shop Assistant
     db/schema.sql
 ```
 

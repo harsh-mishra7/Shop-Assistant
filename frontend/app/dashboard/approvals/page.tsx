@@ -46,7 +46,7 @@ export default function ApprovalsPage() {
     <>
       <PageHeader
         title="Approvals"
-        description="Requests AgentX may not decide alone, oldest first. Each one is checked again against the order as it is now when you approve."
+        description="Requests Shop Assistant may not decide alone, oldest first. Each one is checked again against the order as it is now when you approve."
       />
 
       {outcomes.length > 0 && (

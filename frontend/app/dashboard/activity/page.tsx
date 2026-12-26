@@ -70,7 +70,7 @@ export default function ActivityPage() {
     <>
       <PageHeader
         title="Activity log"
-        description="Every action AgentX attempted: what, for whom, which rule allowed or blocked it, and the result. Newest first."
+        description="Every action Shop Assistant attempted: what, for whom, which rule allowed or blocked it, and the result. Newest first."
         actions={
           <Button
             variant="secondary"
@@ -90,7 +90,7 @@ export default function ActivityPage() {
       {entries === null && !error && <LoadingLine>Loading the activity log…</LoadingLine>}
 
       {entries !== null && entries.length === 0 && (
-        <EmptyState title="Nothing has happened yet">Each thing AgentX looks up or attempts is recorded here.</EmptyState>
+        <EmptyState title="Nothing has happened yet">Each thing Shop Assistant looks up or attempts is recorded here.</EmptyState>
       )}
 
       {entries !== null && entries.length > 0 && (

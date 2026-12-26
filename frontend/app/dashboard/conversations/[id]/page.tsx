@@ -130,7 +130,7 @@ function ConversationView({ id }: { id: string }) {
 
       {data.handoffSummary && (
         <Card className="border-amber-200 bg-amber-50 p-4 shadow-none">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-amber-900">Handoff summary from AgentX</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-amber-900">Handoff summary from Shop Assistant</h2>
           <p className="mt-1 whitespace-pre-line text-sm text-amber-950">{data.handoffSummary}</p>
         </Card>
       )}
@@ -182,7 +182,7 @@ function ConversationView({ id }: { id: string }) {
                 ? "Your message appears in the customer's chat panel, labelled “Support team”. Ctrl+Enter sends."
                 : closed
                   ? "This conversation is closed."
-                  : "AgentX is handling this chat. You can reply once it has been handed off to a person."}
+                  : "Shop Assistant is handling this chat. You can reply once it has been handed off to a person."}
             </p>
             {actionError && <Alert className="mt-3">{actionError}</Alert>}
             <div className="mt-3 flex justify-end">
@@ -196,7 +196,7 @@ function ConversationView({ id }: { id: string }) {
         <Card className="h-fit p-4">
           <h2 className="text-sm font-semibold text-zinc-900">Actions in this chat</h2>
           {(data.actions ?? []).length === 0 ? (
-            <p className="mt-2 text-sm text-zinc-500">AgentX has not proposed any change in this chat.</p>
+            <p className="mt-2 text-sm text-zinc-500">Shop Assistant has not proposed any change in this chat.</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {data.actions.map((a) => (

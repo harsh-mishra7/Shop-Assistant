@@ -1,4 +1,4 @@
-# AgentX
+# Shop Assistant
 
 A customer-support chat agent for online stores that can also act: refund, cancel, change an address. The model proposes; plain code decides.
 
